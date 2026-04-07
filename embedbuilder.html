@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Genesis | Premium Embed Studio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --ruby: #e11d48;
+            --bg-dark: #050505;
+            --glass: rgba(255, 255, 255, 0.03);
+            --border: rgba(255, 255, 255, 0.08);
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-dark);
+            color: white;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        @media (max-width: 1024px) {
+            body { overflow: auto; height: auto; }
+        }
+
+        .ruby-gradient { background: linear-gradient(135deg, #e11d48 0%, #9f1239 100%); }
+        .glass-card { background: var(--glass); backdrop-filter: blur(12px); border: 1px solid var(--border); }
+        
+        /* Custom Scrollbar */
+        .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background: var(--ruby); }
+
+	/* Logo Glow logic */
+	.logo-glow-wrapper {
+    	position: relative;
+    	width: 40px;
+    	height: 40px;
+    	display: flex;
+    	align-items: center;
+    	justify-content: center;
+	}
+
+	/* This creates the glow BEHIND the logo */
+	.logo-bloom {
+    	position: absolute;
+    	inset: -5px; /* Spreads the glow outside the logo bounds */
+    	background: radial-gradient(circle, var(--ruby) 0%, transparent 70%);
+    	filter: blur(10px);
+    	opacity: 0.5;
+    	z-index: 0;
+    	transition: opacity 0.3s ease;
+	}
+
+	.group\/logo:hover .logo-bloom {
+    	opacity: 0.9;
+    	filter: blur(14px);
+	}
+
+	.logo-img-real {
+    	position: relative;
+    	z-index: 1; /* Keeps logo on top of the bloom */
+    	width: 100%;
+    	height: 100%;
+    	object-contain: fit;
+    	border-radius: 9999px;
+	}
+
+        /* Color Circle logic */
+        .color-dot { width: 24px; height: 24px; border-radius: 50%; cursor: pointer; transition: transform 0.2s; border: 2px solid transparent; }
+        .color-dot:hover { transform: scale(1.2); }
+        .color-dot.active { border-color: white; box-shadow: 0 0 10px rgba(255,255,255,0.3); }
+
+        .nav-link.active { color: var(--ruby); background: rgba(225, 29, 72, 0.05); border-right: 3px solid var(--ruby); }
+        .section-pane { display: none; }
+        .section-pane.active { display: block; }
+
+        input, textarea, select {
+            background: rgba(255, 255, 255, 0.03) !important;
+            border: 1px solid var(--border) !important;
+            color: white !important;
+            outline: none;
+        }
+        input:focus { border-color: var(--ruby) !important; }
+
+        @keyframes slide { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-slide { animation: slide 0.3s ease-out forwards; }
+
+        /* Discord Preview Styling */
+        .discord-bg { background-color: #313338; border-radius: 8px; }
+        .discord-embed { background-color: #2b2d31; border-left: 4px solid var(--ruby); border-radius: 4px; padding: 12px 16px; }
+
+        /* Mobile Adjustments */
+        @media (max-width: 1024px) {
+            .studio-layout { flex-direction: column; }
+            .sidebar-nav { width: 100%; border-right: none; border-bottom: 1px solid var(--border); height: auto; }
+            .main-editor { height: auto; padding: 2rem 1rem; }
+            .preview-pane { width: 100%; border-left: none; border-top: 1px solid var(--border); }
+            .nav-link.active { border-right: none; border-bottom: 3px solid var(--ruby); }
+            .nav-container { flex-direction: row; overflow-x: auto; padding-bottom: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="h-20 glass-card border-b border-white/5 flex items-center justify-between px-6 lg:px-8 shrink-0 z-50">
+    
+        <div class="flex items-center gap-12">
+            <a href="index.html" class="flex items-center gap-4 group/logo">
+                <div class="logo-glow-wrapper">
+                    <div class="logo-bloom"></div>
+                        <img src="https://github.com/vitorppereira156-bit/genesis/blob/main/657358446_1986095122281143_4956290524906712235_n.png?raw=true" 
+                             alt="Genesis Logo" 
+                             class="logo-img-real">
+		</div>
+    		<span class="text-xl font-bold tracking-tight">
+        	     Genesis
+    	    	</span>
+	    </a>
+        </div>
+
+        <div id="auth-container" class="flex items-center gap-3">
+            <button onclick="window.location.href='/login'" 
+                    class="ruby-gradient px-6 py-2 rounded-xl text-xs font-bold uppercase hover:shadow-[0_0_15px_rgba(225,29,72,0.4)] transition duration-300">
+                Login
+            </button>
+        </div>
+
+    </header>
+
+    <div class="flex flex-col lg:flex-row flex-1 overflow-hidden studio-layout">
+        
+        <aside class="w-full lg:w-72 bg-[#030303] border-r border-white/5 flex flex-col p-6 shrink-0 sidebar-nav">
+            <p class="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-4 hidden lg:block">Configuration</p>
+            <nav class="flex lg:flex-col gap-1 nav-container custom-scroll">
+                <button onclick="tab('tab-content', this)" class="nav-link active whitespace-nowrap flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition">
+                    <i data-lucide="message-square" class="w-4 h-4 text-rose-500"></i> <span class="hidden lg:inline">Message Body</span>
+                </button>
+                <button onclick="tab('tab-author', this)" class="nav-link whitespace-nowrap flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-gray-400 transition">
+                    <i data-lucide="user" class="w-4 h-4"></i> <span class="hidden lg:inline">Author & Brand</span>
+                </button>
+                <button onclick="tab('tab-media', this)" class="nav-link whitespace-nowrap flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-gray-400 transition">
+                    <i data-lucide="image" class="w-4 h-4"></i> <span class="hidden lg:inline">Media Assets</span>
+                </button>
+                <button onclick="tab('tab-footer', this)" class="nav-link whitespace-nowrap flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-gray-400 transition">
+                    <i data-lucide="panel-bottom" class="w-4 h-4"></i> <span class="hidden lg:inline">Footer</span>
+                </button>
+                <button onclick="tab('tab-interact', this)" class="nav-link lg:hidden whitespace-nowrap flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-gray-400 transition">
+                    <i data-lucide="mouse-pointer-2" class="w-4 h-4"></i> <span>Interactions</span>
+                </button>
+            </nav>
+
+            <div class="hidden lg:block mt-8">
+                <p class="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-4">Interactions</p>
+                <nav class="space-y-1">
+                    <button onclick="tab('tab-interact', this)" class="nav-link w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-gray-400 transition">
+                        <i data-lucide="layers" class="w-4 h-4"></i> Components
+                    </button>
+                </nav>
+            </div>
+
+            <div class="hidden lg:flex mt-auto pt-6 border-t border-white/5 flex-col gap-3">
+                <button onclick="copyJSON()" class="w-full flex items-center justify-center gap-3 py-3 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-rose-400 hover:bg-rose-500/10 transition">
+                    <i data-lucide="copy" class="w-4 h-4"></i> Copy JSON
+                </button>
+                <button onclick="resetEditor()" class="w-full flex items-center justify-center gap-3 py-3 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-gray-400 hover:bg-white/10 transition">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i> Reset
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-1 overflow-y-auto p-6 lg:p-12 custom-scroll bg-[#060606] main-editor">
+            <div class="max-w-3xl mx-auto">
+                
+                <section id="tab-content" class="section-pane active animate-slide">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
+                        <div>
+                            <h2 class="text-2xl lg:text-3xl font-extrabold mb-1">Message Body</h2>
+                            <p class="text-gray-400 text-xs lg:text-sm">Design the core content of your embed.</p>
+                        </div>
+                        <div class="flex items-center gap-4 bg-white/5 px-4 py-2 rounded-xl border border-white/5">
+                            <span class="text-[10px] font-black text-gray-500 uppercase">Embed</span>
+                            <input type="checkbox" id="toggle-embed" checked class="w-10 h-5 appearance-none bg-white/10 rounded-full relative cursor-pointer checked:bg-rose-500 transition-all after:content-[''] after:absolute after:top-1 after:left-1 after:w-3 after:h-3 after:bg-white after:rounded-full after:transition-all checked:after:left-6">
+                        </div>
+                    </div>
+
+                    <div class="space-y-6 lg:space-y-8">
+                        <div>
+                            <label class="text-[10px] font-black text-rose-500 uppercase tracking-widest block mb-3">Main Message Content</label>
+                            <textarea id="in-content" rows="4" class="w-full p-4 lg:p-5 rounded-2xl text-sm" placeholder="Text appearing above the embed..."></textarea>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+                            <div>
+                                <label class="text-[10px] font-black text-gray-400 uppercase block mb-3">Embed Title</label>
+                                <input id="in-title" type="text" class="w-full p-4 rounded-xl text-sm font-bold" placeholder="Give your embed a title">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-black text-gray-400 uppercase block mb-3">Accent Color</label>
+                                <div class="flex items-center gap-3 bg-white/5 p-3 rounded-xl border border-white/10">
+                                    <div class="flex gap-1.5 flex-wrap" id="color-palette">
+                                        <div class="color-dot active" style="background:#e11d48" data-color="#e11d48"></div>
+                                        <div class="color-dot" style="background:#f97316" data-color="#f97316"></div>
+                                        <div class="color-dot" style="background:#eab308" data-color="#eab308"></div>
+                                        <div class="color-dot" style="background:#22c55e" data-color="#22c55e"></div>
+                                        <div class="color-dot" style="background:#3b82f6" data-color="#3b82f6"></div>
+                                    </div>
+                                    <div class="w-px h-6 bg-white/10"></div>
+                                    <div class="relative w-7 h-7 shrink-0 rounded-full overflow-hidden border border-white/20">
+                                        <input type="color" id="in-color-picker" value="#e11d48" class="absolute inset-[-5px] w-[150%] h-[150%] cursor-pointer">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="text-[10px] font-black text-gray-400 uppercase block mb-3">Description</label>
+                            <textarea id="in-desc" rows="6" class="w-full p-5 rounded-2xl text-sm" placeholder="Support markdown like **bold**, [links](https://google.com), etc."></textarea>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="tab-author" class="section-pane animate-slide">
+                    <h2 class="text-2xl lg:text-3xl font-extrabold mb-8">Author</h2>
+                    <div class="space-y-6">
+                        <input id="in-auth-name" type="text" class="w-full p-4 rounded-xl text-sm" placeholder="Author Name">
+                        <input id="in-auth-icon" type="text" class="w-full p-4 rounded-xl text-sm" placeholder="Icon URL">
+                    </div>
+                </section>
+
+                <section id="tab-media" class="section-pane animate-slide">
+                    <h2 class="text-2xl lg:text-3xl font-extrabold mb-8">Media</h2>
+                    <div class="space-y-6">
+                        <input id="in-image" type="text" class="w-full p-4 rounded-xl text-sm" placeholder="Banner Image URL">
+                        <input id="in-thumb" type="text" class="w-full p-4 rounded-xl text-sm" placeholder="Thumbnail URL">
+                    </div>
+                </section>
+
+                <section id="tab-footer" class="section-pane animate-slide">
+                    <h2 class="text-2xl lg:text-3xl font-extrabold mb-8">Footer</h2>
+                    <div class="space-y-6">
+                        <input id="in-foot-text" type="text" class="w-full p-4 rounded-xl text-sm" placeholder="Footer Text">
+                        <input id="in-foot-icon" type="text" class="w-full p-4 rounded-xl text-sm" placeholder="Footer Icon URL">
+                        <div class="flex items-center gap-3 p-4 bg-white/5 rounded-xl">
+                            <input type="checkbox" id="in-timestamp" class="w-4 h-4 rounded bg-black checked:bg-rose-500">
+                            <span class="text-sm text-gray-400">Include Timestamp</span>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="tab-interact" class="section-pane animate-slide">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div>
+                            <div class="flex justify-between items-center mb-6">
+                                <h3 class="font-bold">Buttons</h3>
+                                <button onclick="addButton()" class="text-[10px] text-rose-500 font-black">+ ADD</button>
+                            </div>
+                            <div id="buttons-list" class="space-y-3"></div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between items-center mb-6">
+                                <h3 class="font-bold">Select Menus</h3>
+                                <button onclick="addSelectMenu()" class="text-[10px] text-blue-500 font-black">+ ADD</button>
+                            </div>
+                            <div id="select-list" class="space-y-3"></div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+
+        <aside class="w-full lg:w-[450px] xl:w-[500px] bg-[#050505] border-l border-white/5 p-6 lg:p-10 overflow-y-auto custom-scroll shrink-0 preview-pane">
+            <p class="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em] mb-8 text-center">Live Preview</p>
+            
+            <div class="discord-bg p-4 flex gap-4 w-full">
+                <img src="https://github.com/vitorppereira156-bit/genesis/blob/main/657358446_1986095122281143_4956290524906712235_n.png?raw=true" class="w-10 h-10 rounded-full shrink-0">
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="font-bold text-white text-sm">Genesis</span>
+                        <span class="bg-[#5865f2] text-[9px] px-1.5 py-0.5 rounded-[3px] font-black">BOT</span>
+                    </div>
+                    
+                    <div id="pv-content" class="text-sm text-[#dbdee1] mb-2 whitespace-pre-wrap"></div>
+                    
+                    <div id="pv-embed-container" class="discord-embed relative">
+                        <div id="pv-auth" class="hidden items-center gap-2 mb-2">
+                            <img id="pv-auth-icon" class="w-5 h-5 rounded-full hidden">
+                            <span id="pv-auth-name" class="text-[13px] font-bold text-white"></span>
+                        </div>
+                        <div id="pv-title" class="text-base font-bold text-[#00a8fc] mb-1"></div>
+                        <div id="pv-desc" class="text-[13px] text-[#dbdee1] whitespace-pre-wrap leading-tight"></div>
+                        <img id="pv-image" class="mt-3 rounded-md w-full hidden">
+                        <div id="pv-foot" class="hidden items-center gap-2 mt-3">
+                            <img id="pv-foot-icon" class="w-4 h-4 rounded-full hidden">
+                            <span id="pv-foot-text" class="text-[11px] text-[#949ba4]"></span>
+                        </div>
+                        <img id="pv-thumb" class="absolute top-3 right-3 w-12 h-12 rounded-md object-cover hidden">
+                    </div>
+
+                    <div id="pv-btns" class="flex flex-wrap gap-1.5 mt-3"></div>
+                    <div id="pv-selects" class="mt-2 space-y-2"></div>
+                </div>
+            </div>
+
+            <div class="lg:hidden grid grid-cols-2 gap-3 mt-8">
+                <button onclick="copyJSON()" class="py-4 bg-white/5 rounded-2xl border border-white/10 text-xs font-bold flex items-center justify-center gap-2">
+                    <i data-lucide="copy" class="w-4 h-4"></i> Copy JSON
+                </button>
+                <button onclick="resetEditor()" class="py-4 bg-white/5 rounded-2xl border border-white/10 text-xs font-bold flex items-center justify-center gap-2">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i> Reset
+                </button>
+            </div>
+            
+            <div class="mt-8 bg-[#0a0a0a] rounded-2xl border border-white/5 p-4">
+                <pre id="json-box" class="text-[10px] font-mono text-rose-300/40 overflow-x-auto h-32 custom-scroll"></pre>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+	// 1. DISCORD AUTHENTICATION & PERSISTENCE
+        async function handleDiscordLogin() {
+            const fragment = new URLSearchParams(window.location.hash.substring(1));
+            let accessToken = fragment.get('access_token');
+
+            // Check browser storage if no token is in the URL
+            if (!accessToken) {
+                accessToken = localStorage.getItem('discord_access_token');
+            } else {
+                // New login detected: save token and clean the URL
+                localStorage.setItem('discord_access_token', accessToken);
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+
+            // If no token is found in URL or Storage, stop here
+            if (!accessToken) return;
+
+            try {
+                // Fetch user data from Discord API using the token
+                const response = await fetch('https://discord.com/api/users/@me', {
+                    headers: {
+                        'Authorization': `Bearer ${accessToken}`,
+                        'Accept': 'application/json'
+                    }
+                });
+
+                // If the token is invalid or expired (401), clear it
+                if (response.status === 401) {
+                    localStorage.removeItem('discord_access_token');
+                    return;
+                }
+
+                const user = await response.json();
+
+                if (user.id) {
+                    const container = document.getElementById('auth-container');
+                    if (!container) return;
+
+                    // Determine the correct Avatar URL
+                    const avatarUrl = user.avatar ?
+                        `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png` :
+                        `https://cdn.discordapp.com/embed/avatars/0.png`;
+
+                    // Update the Header UI using your specific layout
+                    container.innerHTML = `
+                        <div class="flex items-center gap-2">
+                            <button onclick="confirmPublish()" class="ruby-gradient w-10 h-10 rounded-xl flex items-center justify-center">
+                                <i data-lucide="send" class="w-5 h-5"></i>
+                            </button>
+                            <a href="dashboard.html" class="bg-white/5 border border-white/10 w-10 h-10 rounded-xl flex items-center justify-center">
+                                <i data-lucide="layout-dashboard" class="w-5 h-5 text-rose-500"></i>
+                            </a>
+                            <div class="relative group h-10">
+                                <img src="${avatarUrl}" class="w-10 h-10 rounded-xl border border-white/10 cursor-pointer" onclick="logout()">
+                            </div>
+                        </div>
+                    `;
+
+                    // Re-initialize icons for the newly injected HTML
+                    setTimeout(() => {
+                        lucide.createIcons();
+                    }, 50);
+                }
+            } catch (err) {
+                console.error("Auth Persistence Error:", err);
+            }
+        }
+
+	function logout() {
+            if(confirm("Are you sure you want to logout?")) {
+                localStorage.removeItem('discord_access_token');
+                window.location.href = window.location.pathname;
+            }
+        }
+
+        // 2. UI LOGIC
+        function tab(id, btn) {
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+            btn.classList.add('active');
+            document.querySelectorAll('.section-pane').forEach(p => p.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            if(window.innerWidth < 1024) btn.scrollIntoView({ behavior: 'smooth', inline: 'center' });
+        }
+
+        // 3. COLOR SYSTEM
+        document.querySelectorAll('.color-dot').forEach(dot => {
+            dot.onclick = () => {
+                const hex = dot.getAttribute('data-color');
+                document.getElementById('in-color-picker').value = hex;
+                document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+                dot.classList.add('active');
+                sync();
+            };
+        });
+
+	// 4. COMPONENTS
+        function addButton() {
+            const id = Date.now();
+            const html = `
+                <div id="btn-${id}" class="bg-white/5 p-4 rounded-xl border border-white/5 animate-slide">
+                    <div class="flex justify-between items-center mb-3">
+                        <select class="bg-[#0a0a0a] text-[10px] uppercase font-black btn-style cursor-pointer outline-none border border-white/10 rounded px-1" onchange="sync()">
+                            <option value="#5865f2" class="bg-[#0a0a0a]">Blurple</option>
+                            <option value="#248046" class="bg-[#0a0a0a]">Green</option>
+                            <option value="#da373c" class="bg-[#0a0a0a]">Red</option>
+                            <option value="#4e5058" class="bg-[#0a0a0a]">Grey</option>
+                        </select>
+                        <button onclick="removeEl('btn-${id}')" class="text-rose-500/50 hover:text-rose-500 transition"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                    <input type="text" class="w-full bg-black/20 p-2 text-xs rounded border border-white/10 btn-label focus:border-rose-500/50 outline-none" placeholder="Button Label" oninput="sync()">
+                </div>`;
+            document.getElementById('buttons-list').insertAdjacentHTML('beforeend', html);
+            lucide.createIcons();
+            sync();
+        }
+
+        function addSelectMenu() {
+            const id = Date.now();
+            const html = `
+                <div id="sel-${id}" class="bg-white/5 p-4 rounded-xl border border-white/5 animate-slide">
+                    <div class="flex justify-between items-center mb-3">
+                        <span class="text-[10px] font-bold text-blue-400 tracking-widest">SELECT MENU</span>
+                        <button onclick="removeEl('sel-${id}')" class="text-rose-500/50 hover:text-rose-500 transition"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                    <input type="text" class="w-full bg-black/20 p-2 text-xs rounded border border-white/10 sel-placeholder focus:border-blue-500/50 outline-none" placeholder="Menu Placeholder..." oninput="sync()">
+                </div>`;
+            document.getElementById('select-list').insertAdjacentHTML('beforeend', html);
+            lucide.createIcons();
+            sync();
+        }
+
+        function removeEl(id) { document.getElementById(id).remove(); sync(); }
+
+        // 5. CORE SYNC
+        function sync() {
+            const embedOn = document.getElementById('toggle-embed').checked;
+            document.getElementById('pv-embed-container').style.display = embedOn ? 'block' : 'none';
+
+            // Base Info
+            document.getElementById('pv-content').textContent = document.getElementById('in-content').value;
+            document.getElementById('pv-title').textContent = document.getElementById('in-title').value || "Title";
+            document.getElementById('pv-desc').textContent = document.getElementById('in-desc').value || "Description...";
+            
+            const color = document.getElementById('in-color-picker').value;
+            document.getElementById('pv-embed-container').style.borderColor = color;
+
+            // Author/Footer
+            const an = document.getElementById('in-auth-name').value;
+            document.getElementById('pv-auth').className = an && embedOn ? 'flex items-center gap-2 mb-2' : 'hidden';
+            document.getElementById('pv-auth-name').textContent = an;
+
+            const ft = document.getElementById('in-foot-text').value;
+            document.getElementById('pv-foot').className = ft && embedOn ? 'flex items-center gap-2 mt-3' : 'hidden';
+            document.getElementById('pv-foot-text').textContent = ft;
+
+            // Media
+            const img = document.getElementById('in-image').value;
+            const pImg = document.getElementById('pv-image');
+            pImg.src = img; pImg.style.display = img && embedOn ? 'block' : 'none';
+
+            // Live Components
+            const btnArea = document.getElementById('pv-btns');
+            btnArea.innerHTML = '';
+            document.querySelectorAll('#buttons-list > div').forEach(el => {
+                const label = el.querySelector('.btn-label').value || 'Button';
+                const style = el.querySelector('.btn-style').value;
+                btnArea.innerHTML += `<div class="px-3 py-1 rounded-[3px] text-xs font-medium text-white" style="background:${style}">${label}</div>`;
+            });
+
+            const selArea = document.getElementById('pv-selects');
+            selArea.innerHTML = '';
+            document.querySelectorAll('#select-list > div').forEach(el => {
+                const ph = el.querySelector('.sel-placeholder').value || 'Select...';
+                selArea.innerHTML += `<div class="bg-[#2b2d31] p-2 rounded text-[#dbdee1] text-xs flex justify-between"><span>${ph}</span> <i data-lucide="chevron-down" class="w-3 h-3"></i></div>`;
+            });
+            lucide.createIcons();
+
+            // JSON
+            const payload = {
+                content: document.getElementById('in-content').value,
+                embeds: embedOn ? [{ title: document.getElementById('in-title').value, description: document.getElementById('in-desc').value, color: parseInt(color.replace('#', ''), 16) }] : []
+            };
+            document.getElementById('json-box').textContent = JSON.stringify(payload, null, 4);
+        }
+
+        function copyJSON() {
+            navigator.clipboard.writeText(document.getElementById('json-box').textContent);
+            alert("Copied!");
+        }
+
+        function resetEditor() { if(confirm("Are you sure you want to reset?")) window.location.reload(); }
+        function confirmPublish() { alert("Sent successfully!"); }
+
+        // INIT
+        window.onload = () => {
+            handleDiscordLogin();
+            lucide.createIcons();
+            ['in-content', 'in-title', 'in-desc', 'in-auth-name', 'in-auth-icon', 'in-image', 'in-thumb', 'in-foot-text', 'in-foot-icon'].forEach(id => {
+                document.getElementById(id).addEventListener('input', sync);
+            });
+            document.getElementById('toggle-embed').addEventListener('change', sync);
+            document.getElementById('in-color-picker').addEventListener('input', sync);
+            sync();
+        };
+    </script>
+</body>
+</html>

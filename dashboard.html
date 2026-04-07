@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Genesis Bot | Dashboard</title>
+        <link rel="icon" href="https://github.com/vitorppereira156-bit/genesis/blob/main/657358446_1986095122281143_4956290524906712235_n.png?raw=true" type="image/png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+
+/* Style the dropdown container itself */
+.channel-dropdown {
+    background-color: #0f0f0f !important; /* Dark background */
+    color: white !important;
+    color-scheme: dark; /* Tells the browser to use dark-mode native UI */
+}
+
+/* Style the individual options */
+.channel-dropdown option {
+    background-color: #1a1a1a; /* Dark gray for the list items */
+    color: white;
+    padding: 10px;
+}
+
+/* Optional: Fix for Chrome/Safari to ensure the background stays dark */
+.channel-dropdown:focus {
+    background-color: #121212;
+}
+
+    /* --- Base Reset & Typography --- */
+    body {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        background-color: #050505;
+        color: white;
+        overflow-x: hidden;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    /* --- Core Grid Logic --- */
+    #commandGrid {
+        display: grid;
+        align-items: stretch; /* Forces cards in the same row to match heights */
+    }
+
+    .feature-card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        isolation: isolate; /* Keeps the lock overlay on its own stacking layer */
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        overflow: hidden; /* Clips the blur to the card's rounded corners */
+    }
+
+    /* --- Floating Premium Lock Overlay --- */
+    .premium-lock, .gold-lock, .feature-lock {
+        position: absolute;
+        inset: 0; /* Anchors to all 4 corners without adding height */
+        width: 100%;
+        height: 100%;
+        z-index: 50;
+        
+        background: rgba(8, 8, 8, 0.85); /* Slightly darker for better legibility */
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 1.5rem;
+        border-radius: inherit;
+    }
+
+    /* This ensures the lock overlay itself stays bright, while the content behind it dims */
+    .is-locked > div:not(.premium-lock):not(.gold-lock):not(.feature-lock) {
+        opacity: 0.2 !important;
+        filter: blur(2px);
+        pointer-events: none;
+    }
+
+    .lock-text {
+        color: white;
+        font-weight: 700;
+        font-size: 0.85rem;
+        line-height: 1.5;
+        margin-bottom: 1.25rem;
+        max-width: 260px;
+    }
+
+    .btn-upgrade {
+        background: linear-gradient(45deg, #f59e0b, #ef4444);
+        color: white;
+        padding: 10px 20px;
+        border-radius: 8px;
+        text-decoration: none;
+        font-size: 0.75rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.025em;
+        transition: transform 0.2s ease;
+    }
+
+    .btn-upgrade:hover {
+        transform: scale(1.05);
+        filter: brightness(1.1);
+    }
+
+    /* --- Premium Specific Button --- */
+    .btn-upgrade-premium {
+        background: linear-gradient(45deg, #d946ef, #7c3aed); /* Fuchsia to Violet */
+        color: white;
+        padding: 10px 20px;
+        border-radius: 8px;
+        text-decoration: none;
+        font-size: 0.75rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.025em;
+        transition: all 0.2s ease;
+        box-shadow: 0 4px 15px rgba(217, 70, 239, 0.3);
+    }
+
+    .btn-upgrade-premium:hover {
+        transform: scale(1.05);
+        filter: brightness(1.1);
+        box-shadow: 0 6px 20px rgba(217, 70, 239, 0.5);
+    }
+
+    /* --- Accents & Gradients --- */
+    .ruby-gradient {
+        background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+    }
+
+    .premium-gold {
+        background: linear-gradient(to bottom, #fff7ad 0%, #ffa91b 22%, #ffd33d 50%, #d39105 51%, #ffcb47 78%, #b57f00 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        filter: drop-shadow(0 0 2px rgba(217, 119, 6, 0.4));
+        font-weight: 800;
+    }
+
+    .glass-card {
+        background: rgba(255, 255, 255, 0.03);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    /* --- UI Components & Animations --- */
+    .fade-slide {
+        opacity: 0;
+        transform: translateY(30px);
+        transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .fade-slide.visible {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+    }
+
+    /* --- Logic & Interaction States --- */
+    
+    /* When bot IS found: Hide the Invite Prompt, Show the Settings */
+    .dashboard-container.is-connected #invite-prompt { display: none; }
+    .dashboard-container.is-connected #settings-content { display: block; }
+
+    /* When bot IS MISSING: Show the Invite Prompt, Hide the Settings */
+    .dashboard-container.not-connected #invite-prompt { 
+        display: flex; 
+        flex-direction: column;
+        align-items: center;
+        gap: 1rem;
+        padding: 2rem;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px dashed rgba(255, 255, 255, 0.1);
+        border-radius: 1rem;
+    }
+    .dashboard-container.not-connected #settings-content { display: none; }
+
+    #serverSelect {
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='white'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 1rem center;
+        background-size: 1em;
+        width: 100%;
+        outline: none;
+    }
+
+    #serverSelect option { background: #0f0f0f; color: white; }
+
+    /* --- Navigation Dropdowns --- */
+    .dropdown-menu {
+        display: block;
+        pointer-events: none;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(10px) scale(0.95);
+        transition: all 0.25s cubic-bezier(0.23, 1, 0.32, 1);
+        transform-origin: top right;
+    }
+
+    .group:hover .dropdown-menu {
+        pointer-events: auto;
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0) scale(1);
+    }
+
+    /* Safety Bridge */
+    .group::after {
+        content: '';
+        position: absolute;
+        top: 100%;
+        left: 0;
+        width: 100%;
+        height: 20px;
+        display: none;
+    }
+    .group:hover::after { display: block; }
+
+    /* --- Assets --- */
+    .welcome-card-img {
+        width: 100%;
+        height: auto;
+        border-radius: 12px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        border: 1px solid rgba(255,255,255,0.05);
+    }
+</style>
+</head>
+<body class="custom-scrollbar">
+
+    <header class="fixed top-0 w-full z-50 glass-card border-b border-white/5">
+        <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+            <div class="flex items-center gap-12">
+                <a href="index.html" class="flex items-center gap-3 group/logo">
+                    <div class="relative w-10 h-10 flex items-center justify-center">
+                        <div class="absolute inset-0 ruby-gradient rounded-full blur-md opacity-60 group-hover/logo:opacity-100 transition"></div>
+                        <img src="https://github.com/vitorppereira156-bit/genesis/blob/main/657358446_1986095122281143_4956290524906712235_n.png?raw=true" 
+                             alt="Genesis Logo" 
+                             class="relative w-full h-full object-contain rounded-full">
+                    </div>
+                    <span class="text-xl font-bold tracking-tight">Genesis</span>
+                </a>
+            </div>
+
+            <div class="flex items-center gap-4" id="auth-container">
+                <a href="/login" 
+                   class="px-6 py-2.5 text-sm font-semibold text-gray-400 hover:text-white transition flex items-center gap-2 group">
+                    <i data-lucide="user" class="w-4 h-4 group-hover:scale-110 transition"></i> Login
+                </a>
+                <a href="/invite" 
+                   class="ruby-gradient px-6 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 hover:shadow-[0_0_20px_rgba(225,29,72,0.4)] transition duration-300">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="pt-32 pb-24 max-w-7xl mx-auto px-6">
+        <div class="text-center mb-24 fade-slide">
+            <h1 class="text-5xl md:text-7xl font-extrabold mb-6 tracking-tight">
+                Genesis <span class="bg-gradient-to-r from-violet-400 to-fuchsia-500 bg-clip-text text-transparent">Dashboard</span>
+            </h1>
+            <p class="text-gray-400 text-lg max-w-2xl mx-auto leading-relaxed">
+                Manage your profile, monitor your server's growth, and configure Genesis modules in one centralized hub.
+            </p>
+        </div>
+
+        <div class="space-y-24">
+            <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 fade-slide">
+                <div class="bg-[#111111] border border-white/5 p-6 rounded-3xl flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-blue-500/10 flex items-center justify-center text-blue-500">
+                        <i data-lucide="coins" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-500 text-sm font-medium">Credits</p>
+                        <p class="text-2xl font-bold text-white">0</p>
+                    </div>
+                </div>
+
+                <div class="bg-[#111111] border border-white/5 p-6 rounded-3xl flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-500/10 flex items-center justify-center text-amber-500">
+                        <i data-lucide="star" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-500 text-sm font-medium">Level</p>
+                        <p class="text-2xl font-bold text-white">4</p>
+                    </div>
+                </div>
+
+                <div class="bg-[#111111] border border-white/5 p-6 rounded-3xl flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-500">
+                        <i data-lucide="trophy" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-500 text-sm font-medium">Rank</p>
+                        <p class="text-2xl font-bold text-white">5,306,540</p>
+                    </div>
+                </div>
+
+                <div class="bg-[#111111] border border-white/5 p-6 rounded-3xl flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-violet-500/10 flex items-center justify-center text-violet-500">
+                        <i data-lucide="heart" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-500 text-sm font-medium">Reputation</p>
+                        <p class="text-2xl font-bold text-white">0</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="space-y-8 fade-slide">
+                <h2 class="text-2xl font-bold text-white flex items-center gap-2">
+                    General <span class="text-xs font-normal text-gray-500 bg-white/5 px-2 py-1 rounded-lg">4 plugins</span>
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div class="bg-[#111111] border border-white/5 p-6 rounded-3xl flex flex-col justify-between group hover:border-violet-500/30 transition-all">
+                        <div class="space-y-4">
+                            <div class="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-gray-400">
+                                <i data-lucide="eye" class="w-5 h-5"></i>
+                            </div>
+                            <h3 class="font-bold text-white text-lg">Overview</h3>
+                            <p class="text-gray-500 text-sm">Get main information about your server settings</p>
+                        </div>
+                        <button class="mt-8 w-full py-3 rounded-xl bg-white/5 text-white font-medium hover:bg-white/10 transition-all flex items-center justify-center gap-2">
+                            Visit <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+
+                    <div class="bg-[#111111] border border-white/5 p-6 rounded-3xl flex flex-col justify-between group hover:border-violet-500/30 transition-all">
+                        <div class="space-y-4">
+                            <div class="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-gray-400">
+                                <i data-lucide="settings" class="w-5 h-5"></i>
+                            </div>
+                            <h3 class="font-bold text-white text-lg">Server Settings</h3>
+                            <p class="text-gray-500 text-sm">Manage your core server configurations</p>
+                        </div>
+                        <button class="mt-8 w-full py-3 rounded-xl bg-white/5 text-white font-medium hover:bg-white/10 transition-all flex items-center justify-center gap-2">
+                            Visit <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+
+                    <div class="bg-[#111111] border border-white/5 p-6 rounded-3xl flex flex-col justify-between group hover:border-violet-500/30 transition-all">
+                        <div class="space-y-4">
+                            <div class="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-gray-400">
+                                <i data-lucide="layout" class="w-5 h-5"></i>
+                            </div>
+                            <h3 class="font-bold text-white text-lg">Embed Messages</h3>
+                            <p class="text-gray-500 text-sm">Create and manage custom embed messages</p>
+                        </div>
+                        <a href="embedbuilder.html" class="mt-8 w-full py-3 rounded-xl bg-white/5 text-white font-medium hover:bg-white/10 transition-all flex items-center justify-center gap-2">
+                            Visit <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+	    <section class="space-y-12 fade-slide">
+                <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+                    <h2 class="text-2xl font-bold text-white">Command <span class="text-violet-500">Encyclopedia</span></h2>
+                    
+                    <div class="flex flex-col md:flex-row gap-4 w-full md:w-auto">
+                        <select id="serverSelect" class="bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-white min-w-[200px] outline-none focus:border-violet-500/50 transition-all">
+                            <option value="">Loading servers...</option>
+                        </select>
+
+                        <div class="relative w-full md:w-72 group">
+                            <div class="absolute inset-y-0 left-3 flex items-center pointer-events-none">
+                                <i data-lucide="search" class="w-4 h-4 text-gray-500 group-focus-within:text-violet-500 transition-colors"></i>
+                            </div>
+                            <input type="text" id="commandSearch" placeholder="Search commands..." 
+                                   class="w-full bg-[#111111] border border-white/10 rounded-xl py-2 pl-10 pr-4 text-sm text-gray-200 focus:outline-none focus:border-violet-500/50 transition-all">
+                        </div>
+                    </div>
+                </div>
+
+<div class="dashboard-container not-connected">
+    
+    <div id="invite-prompt" class="if-not-connected">
+        <div class="flex flex-col items-center justify-center p-12 border-2 border-dashed border-white/10 rounded-3xl bg-white/5 w-full">
+            <p class="text-gray-400 font-medium mb-4">Genesis is not present in this server.</p>
+            <a href="/invite" class="ruby-gradient px-8 py-3 rounded-xl font-bold text-sm hover:scale-105 transition-transform">
+                Add Bot to Server
+            </a>
+        </div>
+    </div>
+
+    <div id="commandGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
+        </div>
+</div>
+
+                <div id="commandGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    
+<div class="feature-card is-locked relative bg-[#111111] border border-white/5 p-6 rounded-3xl command-card transition-all duration-300" data-required-tier="premium">
+    <input type="checkbox" id="poke-toggle" checked class="peer absolute top-7 right-6 w-5 h-5 accent-violet-500 rounded-lg cursor-pointer z-10">
+
+    <div class="opacity-40 peer-checked:opacity-100 transition-opacity duration-300 pointer-events-none peer-checked:pointer-events-auto">
+        <div class="flex items-center justify-between mb-6">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-500">
+                    <i data-lucide="swords" class="w-5 h-5"></i>
+                </div>
+                <h3 class="font-bold text-white text-xl">Pokémon RPG</h3>
+            </div>
+            <div class="w-5 h-5"></div>
+        </div>
+
+        <div class="mb-6 relative group/select">
+            <label class="text-[10px] uppercase tracking-widest text-white/30 font-bold mb-2 block ml-1">
+                Channel Override
+            </label>
+            <div class="relative">
+                <select class="channel-dropdown w-full bg-white/[0.03] border border-white/5 rounded-2xl px-4 py-3 text-xs text-white/80 appearance-none focus:outline-none focus:border-violet-500/50 focus:bg-white/[0.05] transition-all cursor-pointer">
+                    <option value="all" class="bg-[#111111]">Loading channels...</option>
+                </select>
+                <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-white/20 group-hover/select:text-white/50 transition-colors">
+                    <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+            <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-blue-400">/poke start</span>
+            <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-blue-400">/poke hunt</span>
+            <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-blue-400">/poke travel</span>
+            <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-blue-400">/poke dex</span>
+            <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-blue-400">/poke team</span>
+            <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-blue-400">/poke card</span>
+            <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-blue-400">/poke shop</span>
+            <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-blue-400">/poke balance</span>
+            <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-blue-400">/poke tournament</span>
+        </div>
+    </div>
+
+                        <div class="premium-lock">
+                            <p class="lock-text">Requires PREMIUM subscription.</p>
+                            <a href="pricing.html" class="btn-upgrade-premium">Upgrade</a>
+                        </div>
+                    </div>
+
+		    <div class="feature-card relative glass-card p-6 rounded-3xl border border-white/5 flex flex-col command-card transition-all duration-300" data-required-tier="free">
+                        <input type="checkbox" id="mod-toggle" checked class="peer absolute top-7 right-6 w-5 h-5 accent-violet-500 rounded-lg cursor-pointer z-10">
+                        
+                        <div class="opacity-40 peer-checked:opacity-100 transition-opacity duration-300 pointer-events-none peer-checked:pointer-events-auto">
+                            <div class="flex items-center justify-between mb-6">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-xl bg-red-500/10 flex items-center justify-center text-red-500">
+                                        <i data-lucide="shield" class="w-5 h-5"></i>
+                                    </div>
+                                    <h3 class="font-bold text-white text-xl">Moderation</h3>
+                                </div>
+                                <div class="w-5 h-5"></div>
+                            </div>
+
+                            <div class="mb-6 relative group/select">
+                                <label class="text-[10px] uppercase tracking-widest text-white/30 font-bold mb-2 block ml-1">
+                                    Channel Override
+                                </label>
+                                <div class="relative">
+                                    <select class="channel-dropdown w-full bg-white/[0.03] border border-white/5 rounded-2xl px-4 py-3 text-xs text-white/80 appearance-none focus:outline-none focus:border-violet-500/50 focus:bg-white/[0.05] transition-all cursor-pointer">
+                                        <option value="all" class="bg-[#111111]">Loading channels...</option>
+                                    </select>
+                                    <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-white/20 group-hover/select:text-white/50 transition-colors">
+                                        <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2 mt-auto">
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-red-400">/kick</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-red-400">/unban</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-red-400">/timeout remove</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-red-400">/channel lock</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-red-400">/role add</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-red-400">/voice deaf</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-red-400">/ban</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-red-400">/timeout add</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-red-400">/purge</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-red-400">/channel unlock</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-red-400">/role remove</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-red-400">/voice undeaf</span>
+                            </div>
+                        </div>
+                    </div>
+
+		    <div class="feature-card is-locked relative bg-[#111111] border border-white/5 p-6 rounded-3xl command-card transition-all duration-300" data-required-tier="premium">
+                        <input type="checkbox" id="ai-toggle" checked class="peer absolute top-7 right-6 w-5 h-5 accent-violet-500 rounded-lg cursor-pointer z-10">
+                        
+                        <div class="opacity-40 peer-checked:opacity-100 transition-opacity duration-300 pointer-events-none peer-checked:pointer-events-auto">
+                            <div class="flex items-center justify-between mb-6">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-xl bg-cyan-500/10 flex items-center justify-center text-cyan-500">
+                                        <i data-lucide="bot" class="w-5 h-5"></i>
+                                    </div>
+                                    <h3 class="font-bold text-white text-xl">AI & Utility</h3>
+                                </div>
+                                <div class="w-5 h-5"></div>
+                            </div>
+
+                            <div class="mb-6 relative group/select">
+                                <label class="text-[10px] uppercase tracking-widest text-white/30 font-bold mb-2 block ml-1">
+                                    Channel Override
+                                </label>
+                                <div class="relative">
+                                    <select class="channel-dropdown w-full bg-white/[0.03] border border-white/5 rounded-2xl px-4 py-3 text-xs text-white/80 appearance-none focus:outline-none focus:border-violet-500/50 focus:bg-white/[0.05] transition-all cursor-pointer">
+                                        <option value="all" class="bg-[#111111]">Loading channels...</option>
+                                    </select>
+                                    <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-white/20 group-hover/select:text-white/50 transition-colors">
+                                        <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2">
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-cyan-400">/chat</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-cyan-400">/summarize</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-cyan-400">/translate</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-cyan-400">/transcribe</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-cyan-400">/poll</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-cyan-400">/weather</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-cyan-400">/help</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-cyan-400">/avatar</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-cyan-400">/profile</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-cyan-400">/birthday</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-cyan-400">/leaderboard</span>
+                            </div>
+                        </div>
+
+                        <div class="premium-lock">
+                            <p class="lock-text">Requires PREMIUM subscription.</p>
+                            <a href="pricing.html" class="btn-upgrade-premium">Upgrade</a>
+                        </div>
+                    </div>
+
+		    <div class="feature-card is-locked relative bg-[#111111] border border-white/5 p-6 rounded-3xl command-card transition-all duration-300" data-required-tier="premium">
+                        <input type="checkbox" id="minigames-toggle" checked class="peer absolute top-7 right-6 w-5 h-5 accent-violet-500 rounded-lg cursor-pointer z-10">
+                        
+                        <div class="opacity-40 peer-checked:opacity-100 transition-opacity duration-300 pointer-events-none peer-checked:pointer-events-auto">
+                            <div class="flex items-center justify-between mb-6">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-xl bg-orange-500/10 flex items-center justify-center text-orange-500">
+                                        <i data-lucide="gamepad-2" class="w-5 h-5"></i>
+                                    </div>
+                                    <h3 class="font-bold text-white text-xl">Minigames</h3>
+                                </div>
+                                <div class="w-5 h-5"></div>
+                            </div>
+
+                            <div class="mb-6 relative group/select">
+                                <label class="text-[10px] uppercase tracking-widest text-white/30 font-bold mb-2 block ml-1">
+                                    Channel Override
+                                </label>
+                                <div class="relative">
+                                    <select class="channel-dropdown w-full bg-white/[0.03] border border-white/5 rounded-2xl px-4 py-3 text-xs text-white/80 appearance-none focus:outline-none focus:border-violet-500/50 focus:bg-white/[0.05] transition-all cursor-pointer">
+                                        <option value="all" class="bg-[#111111]">Loading channels...</option>
+                                    </select>
+                                    <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-white/20 group-hover/select:text-white/50 transition-colors">
+                                        <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2">
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-orange-400">/play uno</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-orange-400">/play chess</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-orange-400">/play dungeon</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-orange-400">/play minefield</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-orange-400">/play wordle</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-orange-400">/play sudoku</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-orange-400">/play quiz</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-orange-400">/play rps</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-orange-400">/play puzzle</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-orange-400">/play scramble</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-orange-400">/play higherlower</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-orange-400">/play cityguesser</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-orange-400">/play colosseum</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-orange-400">/play tictactoe</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-orange-400">/blackjack</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-orange-400">/dice4</span>
+                            </div>
+                        </div>
+
+                        <div class="premium-lock">
+                            <p class="lock-text">Requires PREMIUM subscription.</p>
+                            <a href="pricing.html" class="btn-upgrade-premium">Upgrade</a>
+                        </div>
+                    </div>
+
+		    <div class="feature-card is-locked relative bg-[#111111] border border-white/5 p-6 rounded-3xl command-card transition-all duration-300" data-required-tier="premium">
+                        <input type="checkbox" id="economy-toggle" checked class="peer absolute top-7 right-6 w-5 h-5 accent-violet-500 rounded-lg cursor-pointer z-10">
+                        
+                        <div class="opacity-40 peer-checked:opacity-100 transition-opacity duration-300 pointer-events-none peer-checked:pointer-events-auto">
+                            <div class="flex items-center justify-between mb-6">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-500">
+                                        <i data-lucide="coins" class="w-5 h-5"></i>
+                                    </div>
+                                    <h3 class="font-bold text-white text-xl">Economy</h3>
+                                </div>
+                                <div class="w-5 h-5"></div>
+                            </div>
+
+                            <div class="mb-6 relative group/select">
+                                <label class="text-[10px] uppercase tracking-widest text-white/30 font-bold mb-2 block ml-1">
+                                    Channel Override
+                                </label>
+                                <div class="relative">
+                                    <select class="channel-dropdown w-full bg-white/[0.03] border border-white/5 rounded-2xl px-4 py-3 text-xs text-white/80 appearance-none focus:outline-none focus:border-violet-500/50 focus:bg-white/[0.05] transition-all cursor-pointer">
+                                        <option value="all" class="bg-[#111111]">Loading channels...</option>
+                                    </select>
+                                    <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-white/20 group-hover/select:text-white/50 transition-colors">
+                                        <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2">
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-emerald-400">/balance</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-emerald-400">/daily</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-emerald-400">/work</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-emerald-400">/crime</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-emerald-400">/rob</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-emerald-400">/deposit</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-emerald-400">/withdraw</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-emerald-400">/pay</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-emerald-400">/shop</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-emerald-400">/inventory</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-emerald-400">/invest</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-emerald-400">/portfolio</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-emerald-400">/collect-interest</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-emerald-400">/dungeon-shop</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-emerald-400">/occupation</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-emerald-400">/quests</span>
+                            </div>
+                        </div>
+
+                        <div class="premium-lock">
+                            <p class="lock-text">Requires PREMIUM subscription.</p>
+                            <a href="pricing.html" class="btn-upgrade-premium">Upgrade</a>
+                        </div>
+                    </div>
+
+		    <div class="feature-card is-locked relative bg-[#111111] border border-white/5 p-6 rounded-3xl command-card transition-all duration-300" data-required-tier="gold">
+                        <input type="checkbox" id="audio-toggle" checked class="peer absolute top-7 right-6 w-5 h-5 accent-violet-500 rounded-lg cursor-pointer z-10">
+                        
+                        <div class="opacity-40 peer-checked:opacity-100 transition-opacity duration-300 pointer-events-none peer-checked:pointer-events-auto">
+                            <div class="flex items-center justify-between mb-6">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-xl bg-violet-500/10 flex items-center justify-center text-violet-500">
+                                        <i data-lucide="music" class="w-5 h-5"></i>
+                                    </div>
+                                    <h3 class="font-bold text-white text-xl">Audio</h3>
+                                </div>
+                                <div class="w-5 h-5"></div>
+                            </div>
+
+                            <div class="mb-6 relative group/select">
+                                <label class="text-[10px] uppercase tracking-widest text-white/30 font-bold mb-2 block ml-1">
+                                    Channel Override
+                                </label>
+                                <div class="relative">
+                                    <select class="channel-dropdown w-full bg-white/[0.03] border border-white/5 rounded-2xl px-4 py-3 text-xs text-white/80 appearance-none focus:outline-none focus:border-violet-500/50 focus:bg-white/[0.05] transition-all cursor-pointer">
+                                        <option value="all" class="bg-[#111111]">Loading channels...</option>
+                                    </select>
+                                    <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-white/20 group-hover/select:text-white/50 transition-colors">
+                                        <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2">
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-violet-400">/song</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-violet-400">/shazam</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-violet-400">/seek</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-violet-400">/disconnect</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-violet-400">/set autoplay</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-violet-400">/set auto-leave</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-violet-400">/apply-filter</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-violet-400">/clear-filter</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-violet-400">/remove</span>
+                            </div>
+                        </div>
+
+                        <div class="gold-lock">
+                            <p class="lock-text">Requires GOLD subscription.</p>
+                            <a href="pricing.html" class="btn-upgrade">Upgrade</a>
+                        </div>
+                    </div>
+
+		    <div class="feature-card is-locked relative bg-[#111111] border border-white/5 p-6 rounded-3xl command-card transition-all duration-300" data-required-tier="premium">
+                        <input type="checkbox" id="life-sim-toggle" checked class="peer absolute top-7 right-6 w-5 h-5 accent-violet-500 rounded-lg cursor-pointer z-10">
+                        
+                        <div class="opacity-40 peer-checked:opacity-100 transition-opacity duration-300 pointer-events-none peer-checked:pointer-events-auto">
+                            <div class="flex items-center justify-between mb-6">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-500">
+                                        <i data-lucide="sprout" class="w-5 h-5"></i>
+                                    </div>
+                                    <h3 class="font-bold text-white text-xl">Life Sim</h3>
+                                </div>
+                                <div class="w-5 h-5"></div>
+                            </div>
+
+                            <div class="mb-6 relative group/select">
+                                <label class="text-[10px] uppercase tracking-widest text-white/30 font-bold mb-2 block ml-1">
+                                    Channel Override
+                                </label>
+                                <div class="relative">
+                                    <select class="channel-dropdown w-full bg-white/[0.03] border border-white/5 rounded-2xl px-4 py-3 text-xs text-white/80 appearance-none focus:outline-none focus:border-violet-500/50 focus:bg-white/[0.05] transition-all cursor-pointer">
+                                        <option value="all" class="bg-[#111111]">Loading channels...</option>
+                                    </select>
+                                    <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-white/20 group-hover/select:text-white/50 transition-colors">
+                                        <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2">
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-amber-400">/farm</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-amber-400">/plant</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-amber-400">/harvest</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-amber-400">/fish</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-amber-400">/hunt</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-amber-400">/lockpick</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-amber-400">/safecrack</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-amber-400">/open</span>
+                            </div>
+                        </div>
+
+                        <div class="premium-lock">
+                            <p class="lock-text">Requires PREMIUM subscription.</p>
+                            <a href="pricing.html" class="btn-upgrade-premium">Upgrade</a>
+                        </div>
+                    </div>
+
+		    <div class="feature-card is-locked relative bg-[#111111] border border-white/5 p-6 rounded-3xl command-card transition-all duration-300" data-required-tier="premium">
+                        <input type="checkbox" id="fun-social-toggle" checked class="peer absolute top-7 right-6 w-5 h-5 accent-violet-500 rounded-lg cursor-pointer z-10">
+                        
+                        <div class="opacity-40 peer-checked:opacity-100 transition-opacity duration-300 pointer-events-none peer-checked:pointer-events-auto">
+                            <div class="flex items-center justify-between mb-6">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-xl bg-rose-500/10 flex items-center justify-center text-rose-500">
+                                        <i data-lucide="heart" class="w-5 h-5"></i>
+                                    </div>
+                                    <h3 class="font-bold text-white text-xl">Fun & Social</h3>
+                                </div>
+                                <div class="w-5 h-5"></div>
+                            </div>
+
+                            <div class="mb-6 relative group/select">
+                                <label class="text-[10px] uppercase tracking-widest text-white/30 font-bold mb-2 block ml-1">
+                                    Channel Override
+                                </label>
+                                <div class="relative">
+                                    <select class="channel-dropdown w-full bg-white/[0.03] border border-white/5 rounded-2xl px-4 py-3 text-xs text-white/80 appearance-none focus:outline-none focus:border-violet-500/50 focus:bg-white/[0.05] transition-all cursor-pointer">
+                                        <option value="all" class="bg-[#111111]">Loading channels...</option>
+                                    </select>
+                                    <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-white/20 group-hover/select:text-white/50 transition-colors">
+                                        <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2">
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-rose-400">/hug</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-rose-400">/kiss</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-rose-400">/ship</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-rose-400">/anime-finder</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-rose-400">/emojimixer</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-rose-400">/memer</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-rose-400">/dadjoke</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-rose-400">/randomfact</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-rose-400">/oracle</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-rose-400">/flip</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-rose-400">/cat</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-rose-400">/dog</span>
+                                <span class="command-item text-[10px] font-mono p-1.5 bg-white/5 rounded border border-white/5 text-rose-400">/pug</span>
+                            </div>
+                        </div>
+
+                        <div class="premium-lock">
+                            <p class="lock-text">Requires PREMIUM subscription.</p>
+                            <a href="pricing.html" class="btn-upgrade-premium">Upgrade</a>
+                        </div>
+                    </div>
+           </section>
+        </div>
+    </main>
+
+    <script>
+        // 1. INITIALIZE UI & ANIMATIONS
+        lucide.createIcons();
+
+        // Reveal animations on scroll
+        const observerOptions = {
+            threshold: 0.1
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.fade-slide').forEach(el => observer.observe(el));
+
+	// 2. DISCORD AUTHENTICATION & PERSISTENCE LOGIC
+        async function handleDiscordLogin() {
+            const fragment = new URLSearchParams(window.location.hash.substring(1));
+            let accessToken = fragment.get('access_token');
+
+            // Check browser storage if no token is in the URL
+            if (!accessToken) {
+                accessToken = localStorage.getItem('discord_access_token');
+            } else {
+                // New login detected: save token and clean the URL
+                localStorage.setItem('discord_access_token', accessToken);
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+
+            // If no token is found in URL or Storage, stop here
+            if (!accessToken) return;
+
+            try {
+                // Fetch user data from Discord API using the token
+                const response = await fetch('https://discord.com/api/users/@me', {
+                    headers: {
+                        'Authorization': `Bearer ${accessToken}`,
+                        'Accept': 'application/json'
+                    }
+                });
+
+                // If the token is invalid or expired (401), clear it
+                if (response.status === 401) {
+                    localStorage.removeItem('discord_access_token');
+                    return;
+                }
+
+                const user = await response.json();
+
+                if (user.id) {
+                    const container = document.getElementById('auth-container');
+                    if (!container) return;
+
+                    // Determine the correct Avatar URL
+                    const avatarUrl = user.avatar ?
+                        `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png` :
+                        `https://cdn.discordapp.com/embed/avatars/0.png`;
+
+                    // Update the Header UI to show the User Profile and Dropdown
+                    container.innerHTML = `
+                        <div class="flex items-center gap-4">
+                            <div class="relative group h-full flex items-center">
+                                <button class="flex items-center gap-3 bg-white/5 hover:bg-white/10 p-1.5 pr-4 rounded-xl transition border border-white/5 min-w-max">
+                                    <img src="${avatarUrl}" class="w-8 h-8 rounded-lg border border-white/10 shadow-lg">
+                                    <span class="text-sm font-bold text-gray-200">${user.username}</span>
+                                    <i data-lucide="chevron-down" class="w-4 h-4 text-gray-500"></i>
+                                </button>
+                                
+                                <div class="dropdown-menu absolute top-[calc(100%-10px)] right-0 w-52 bg-[#0a0a0a] border border-white/10 rounded-2xl p-2 mt-2 shadow-2xl z-50 invisible opacity-0 group-hover:visible group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all duration-200">
+                                    <a href="pricing.html" class="flex items-center justify-between p-3 hover:bg-amber-500/10 rounded-xl transition group/premium">
+                                        <div class="flex items-center gap-3">
+                                            <i data-lucide="crown" class="w-4 h-4 text-amber-400"></i>
+                                            <span class="text-sm font-bold text-amber-400">Premium ✨</span>
+                                        </div>
+                                    </a>
+                                    <div class="h-px bg-white/5 mx-2 my-1"></div>
+                                    <a href="dashboard.html" class="flex items-center gap-3 p-3 hover:bg-white/5 rounded-xl transition text-gray-300 hover:text-white">
+                                        <i data-lucide="layout-dashboard" class="w-4 h-4 text-rose-500"></i>
+                                        <span class="text-sm font-semibold">Dashboard</span>
+                                    </a>
+                                    <a href="commands.html" class="flex items-center gap-3 p-3 hover:bg-white/5 rounded-xl transition text-gray-300 hover:text-white">
+                                        <i data-lucide="terminal" class="w-4 h-4 text-cyan-400"></i>
+                                        <span class="text-sm font-semibold">Commands</span>
+                                    </a>
+                                    <a href="#" class="flex items-center gap-3 p-3 hover:bg-white/5 rounded-xl transition text-gray-300 hover:text-white">
+                                        <i data-lucide="book-open" class="w-4 h-4 text-emerald-400"></i>
+                                        <span class="text-sm font-semibold">Documentation</span>
+                                    </a>
+                                    <a href="#" class="flex items-center gap-3 p-3 hover:bg-white/5 rounded-xl transition text-gray-300 hover:text-white">
+                                        <i data-lucide="life-buoy" class="w-4 h-4 text-violet-400"></i>
+                                        <span class="text-sm font-semibold">Support</span>
+                                    </a>
+                                    <div class="h-px bg-white/5 mx-2 my-1"></div>
+                                    <button onclick="logout()" class="w-full flex items-center gap-3 p-3 hover:bg-rose-500/10 rounded-xl transition text-rose-400">
+                                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                                        <span class="text-sm font-semibold">Logout</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <a href="/login" class="ruby-gradient w-10 h-10 rounded-xl flex items-center justify-center hover:shadow-[0_0_20px_rgba(225,29,72,0.4)] transition duration-300">
+                                <i data-lucide="plus-circle" class="w-5 h-5 text-white"></i> 
+                            </a>
+                        </div>
+                    `;
+
+                    // Re-initialize icons for the newly injected HTML
+                    setTimeout(() => {
+                        lucide.createIcons();
+                    }, 50);
+                }
+            } catch (err) {
+                console.error("Auth Persistence Error:", err);
+            }
+        }
+
+	function logout() {
+            if(confirm("Are you sure you want to logout?")) {
+                localStorage.removeItem('discord_access_token');
+                window.location.href = window.location.pathname;
+            }
+        }
+
+        // 3. DASHBOARD LOGIC
+async function initializeDashboard() {
+    const select = document.getElementById('serverSelect');
+    const container = document.querySelector('.dashboard-container');
+    
+    if (!select || !container) return;
+
+    try {
+        // We use your original working endpoint
+        const response = await fetch('/api/guilds');
+        
+        if (!response.ok) {
+            select.innerHTML = '<option value="">Error: Server failed to respond</option>';
+            return;
+        }
+
+        const guilds = await response.json();
+
+        if (!guilds || guilds.length === 0) {
+            select.innerHTML = '<option value="">No manageable servers found</option>';
+            container.classList.add('not-connected');
+            return;
+        }
+
+        // Populate Dropdown with the "(not added)" label logic
+        select.innerHTML = guilds.map(g => `
+            <option value="${g.id}" data-bot="${g.isBotPresent}">
+                ${g.name} ${!g.isBotPresent ? '(not added)' : ''}
+            </option>
+        `).join('');
+
+const updateStatus = () => {
+    const selectedOption = select.options[select.selectedIndex];
+    const isBotPresent = selectedOption.getAttribute('data-bot') === 'true';
+    const guildId = select.value;
+
+    if (isBotPresent) {
+        container.classList.remove('not-connected');
+        container.classList.add('is-connected');
+        // Fetch actual channels
+        fetchChannels(guildId);
+    } else {
+        container.classList.remove('is-connected');
+        container.classList.add('not-connected');
+        
+        // --- NEW LOGIC: Clear the dropdowns if bot is missing ---
+        const dropdowns = document.querySelectorAll('.channel-dropdown');
+        dropdowns.forEach(d => {
+            d.innerHTML = '<option value="" disabled selected>No channels available (Bot missing)</option>';
+        });
+    }
+};
+
+        select.addEventListener('change', updateStatus);
+        updateStatus(); 
+
+    } catch (err) {
+        console.error("Fetch failed:", err);
+        select.innerHTML = '<option value="">Connection Error</option>';
+    }
+}
+
+async function fetchChannels(guildId) {
+    try {
+        console.log("Fetching channels for:", guildId);
+        const res = await fetch(`/api/channels/${guildId}`);
+        
+        if (!res.ok) throw new Error("Failed to fetch channels");
+        
+        const channels = await res.json();
+        // Look for any select element with the 'channel-dropdown' class
+        const dropdowns = document.querySelectorAll('.channel-dropdown');
+        
+        if (dropdowns.length === 0) return;
+
+        const html = '<option value="">Select a channel...</option>' + 
+                     '<option value="all">All Channels</option>' + 
+                     channels.map(c => `<option value="${c.id}">#${c.name}</option>`).join('');
+        
+        dropdowns.forEach(d => {
+            d.innerHTML = html;
+        });
+    } catch (e) { 
+        console.error("Channel Error:", e); 
+    }
+}
+
+        // 4. SEARCH BAR
+        function setupSearchBar() {
+            const searchInput = document.getElementById('commandSearch');
+            if (!searchInput) return;
+
+            searchInput.addEventListener('input', function(e) {
+                const searchTerm = e.target.value.toLowerCase();
+                const cards = document.querySelectorAll('.command-card');
+
+                cards.forEach(card => {
+                    const items = card.querySelectorAll('.command-item');
+                    let hasVisibleItem = false;
+
+                    items.forEach(item => {
+                        if (item.textContent.toLowerCase().includes(searchTerm)) {
+                            item.style.display = 'block';
+                            hasVisibleItem = true;
+                        } else {
+                            item.style.display = 'none';
+                        }
+                    });
+
+                    // Hide the entire card if no commands inside match the search
+                    card.style.display = hasVisibleItem ? 'block' : 'none';
+                });
+            });
+        }
+
+        // 5. RUN EVERYTHING ON LOAD
+        document.addEventListener('DOMContentLoaded', async () => {
+            lucide.createIcons();
+            setupSearchBar();
+            await handleDiscordLogin();
+            await initializeDashboard();
+        });
+    </script>
+</body>
+</html>
